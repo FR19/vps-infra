@@ -16,7 +16,12 @@ data:
             health_check 5s
         }
         cache
-        log
+        errors
+        # Keep logs focused on failures/timeouts so noisy successful lookups
+        # do not hide actionable DNS issues.
+        log . "{remote}:{port} id={>id} q={type} {name} proto={proto} rcode={rcode} size={rsize} dur={duration}" {
+            class error denial
+        }
     }
     tukangketik.net:53 {
         any
@@ -28,7 +33,10 @@ data:
             health_check 5s
         }
         cache
-        log
+        errors
+        log . "{remote}:{port} id={>id} q={type} {name} proto={proto} rcode={rcode} size={rsize} dur={duration}" {
+            class error denial
+        }
     }
   tukangketik.hosts: |
     # Tailnet IP for VPN-only services (Argo CD).
