@@ -3,6 +3,10 @@ kind: Deployment
 metadata:
   name: incluster-vpn
   namespace: incluster-vpn
+  annotations:
+    # cert-manager rotates incluster-vpn-argocd-tls in-place; Caddy only reloads
+    # file-based certs on process restart, so restart this Deployment on secret change.
+    secret.reloader.stakater.com/reload: incluster-vpn-argocd-tls
 spec:
   replicas: 1
   selector:
