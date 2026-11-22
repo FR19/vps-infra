@@ -57,6 +57,32 @@ persistence:
     mountPath: /var/lib/headscale
     size: 1Gi
     retain: true
+  # Static placeholder config.yaml projected via ConfigMap (subPath), so the chart's
+  # default init container (which pulls `alpine` from Docker Hub to write this file if
+  # missing) is never needed. That init container was the root cause of a cluster-wide
+  # outage: on a node reboot, DNS depends on this host's own Tailscale login, which
+  # depends on Headscale being up, which depended on pulling `alpine` — a classic
+  # bootstrap deadlock when the image had been evicted by image GC. A ConfigMap needs
+  # no image pull at all. See docs/vpn-headscale.md and the incident writeup.
+  config-placeholder:
+    enabled: true
+    type: configMap
+    name: headscale-config-placeholder
+    mountPath: /var/lib/headscale/config.yaml
+    subPath: config.yaml
+    readOnly: true
+
+# Neutralize the chart's hardcoded `alpine`-pulling init container: point it at the
+# already-resident main headscale image instead (never evicted, since it's the
+# continuously-running workload image) and run a harmless no-op subcommand. The real
+# config.yaml is now supplied by the config-placeholder ConfigMap above.
+initContainers:
+  config:
+    image: ghcr.io/juanfont/headscale:v0.28.0
+    imagePullPolicy: IfNotPresent
+    command:
+      - /ko-app/headscale
+      - version
 
 # Ingress disabled: we use Traefik IngressRoute (headscale-ingressroute.yaml) + Certificate (headscale-certificate.yaml).
 ingress:
@@ -88,6 +114,21 @@ configMaps:
     #         }
     #       ]
     #     }
+  # Static placeholder content for /var/lib/headscale/config.yaml (see persistence.config-placeholder
+  # above). Real settings come from the HEADSCALE_* env vars; this file only needs to exist.
+  config-placeholder:
+    enabled: true
+    data:
+      config.yaml: |
+        # It's suggested to use environment variables to configure Headscale.
+        # For config reference, see https://github.com/juanfont/headscale/blob/main/config-example.yaml
+        # To configure any of these as an env:
+        #   1. Flatten object keys using "_"
+        #   2. Prefix with "HEADSCALE_"
+        #
+        # For example:
+        #   - "listen_addr" becomes "HEADSCALE_LISTEN_ADDR"
+        #   - "log.level" becomes "HEADSCALE_LOG_LEVEL"
   dns:
     enabled: false
     data:
