@@ -3,7 +3,7 @@
 
 image:
   repository: ghcr.io/juanfont/headscale
-  tag: v0.28.0
+  tag: v0.29.8
   pullPolicy: IfNotPresent
 
 env:
@@ -78,7 +78,7 @@ persistence:
 # config.yaml is now supplied by the config-placeholder ConfigMap above.
 initContainers:
   config:
-    image: ghcr.io/juanfont/headscale:v0.28.0
+    image: ghcr.io/juanfont/headscale:v0.29.8
     imagePullPolicy: IfNotPresent
     command:
       - /ko-app/headscale
